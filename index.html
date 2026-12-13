@@ -634,6 +634,31 @@ function carteMembre(m) {
   );
 }
 
+// ---------- Telegram : une notification sur le téléphone à chaque réservation ----------
+function carteTelegram() {
+  if (A.data.telegram) {
+    return h('div', { class: 'card' },
+      h('div', { class: 'bold', text: '✅ Branché' }),
+      h('div', { class: 'muted', text: 'Tu reçois un message Telegram à chaque réservation et à chaque annulation.' }),
+      h('div', { class: 'row mt' },
+        h('button', { class: 'btn-soft', text: 'Envoyer un essai', onclick: () => actionAdmin('adminTelegram', {}, 'Essai envoyé, regarde ton téléphone 📱') }),
+        h('button', { text: 'Débrancher', onclick: async () => {
+          if (await demander('Débrancher Telegram ?', 'Tu ne recevras plus les messages (les e-mails continuent).', 'Débrancher', true))
+            actionAdmin('adminTelegram', { couper: true }, 'Débranché');
+        } }))
+    );
+  }
+  const inTok = h('input', { type: 'password', placeholder: 'Colle ici le code de ton robot', autocomplete: 'off' });
+  return h('div', { class: 'card' },
+    h('div', { class: 'muted', text: '1. Dans Telegram : @BotFather → /newbot → il te donne un code.\n2. Ouvre ton robot, appuie sur Démarrer et envoie-lui « salut ».\n3. Colle le code ici :', style: 'white-space:pre-line' }),
+    h('div', { style: 'height:10px' }), inTok,
+    h('button', { class: 'btn-main mt', text: 'Brancher Telegram', onclick: () => {
+      if (!inTok.value.trim()) return toast('Colle le code de ton robot.', true);
+      actionAdmin('adminTelegram', { token: inTok.value }, 'C\'est branché ✅ regarde ton téléphone');
+    } })
+  );
+}
+
 // ---------- Onglet Réglages ----------
 function vueReglages() {
   const R = A.data.reglages;
@@ -661,6 +686,8 @@ function vueReglages() {
         champ('maxReservations', 'Nombre d\'appels à l\'avance par membre', '0 = pas de limite', 'number')),
       h('button', { class: 'btn-main mt', text: 'Enregistrer', onclick: () => actionAdmin('adminReglages', v, 'Réglages enregistrés ✅') })
     ),
+    h('h2', { text: 'Être prévenu sur Telegram' }),
+    carteTelegram(),
     h('h2', { text: 'Sur ton téléphone' }),
     h('div', { class: 'card' },
       h('div', { text: 'Pour l\'avoir comme une vraie appli : ouvre ton lien coach dans Chrome, puis ⋮ → « Ajouter à l\'écran d\'accueil ».' }),
