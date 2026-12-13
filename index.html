@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Réserver un appel</title>
+<meta name="theme-color" content="#2d5a4c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mes appels">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📞</text></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #ffffff; --ink: #1d1d1b; --muted: #6f6d66; --line: #e6e2d8;
+    --accent: #2d5a4c; --soft: #e4eee9; --wa: #1f8f4e; --red: #b23b2c; --redsoft: #f8e6e2;
+    --orange: #8a5300; --orangesoft: #fbefd9; --r: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 22px 16px 120px; }
+  h1 { font-size: 27px; line-height: 1.2; margin: 4px 0 6px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 28px 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; margin-bottom: 12px; }
+  .muted { color: var(--muted); font-size: 15px; }
+  .big { font-size: 22px; font-weight: 700; line-height: 1.25; }
+  .bold { font-weight: 650; }
+  .mt { margin-top: 12px; }
+  .center { text-align: center; }
+
+  button, .btn { font: inherit; cursor: pointer; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--ink);
+    padding: 10px 16px; min-height: 48px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .btn-main { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 650; width: 100%; font-size: 18px; min-height: 56px; }
+  .btn-main.red { background: var(--red); border-color: var(--red); }
+  .btn-wa { background: var(--wa); border-color: var(--wa); color: #fff; font-weight: 600; }
+  .btn-soft { background: var(--soft); border-color: var(--soft); color: var(--accent); font-weight: 600; }
+  .btn-red { color: var(--red); border-color: #ecc9c2; }
+  .btn-link { border: 0; background: none; color: var(--muted); text-decoration: underline; padding: 8px; min-height: 0; font-size: 15px; }
+  .full { width: 100%; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 auto; }
+
+  .seg { display: flex; background: #ebe7de; border-radius: 14px; padding: 4px; gap: 4px; }
+  .seg button { flex: 1; border: 0; background: transparent; min-height: 46px; font-weight: 600; color: var(--muted); padding: 6px 4px; }
+  .seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+  .day { font-weight: 700; margin: 20px 0 8px; }
+  .hours { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 8px; }
+  .hours button { font-weight: 650; min-height: 50px; border-color: #cfe0d8; color: var(--accent); }
+
+  .note { background: var(--soft); color: var(--accent); border-radius: 12px; padding: 12px 14px; font-size: 15px; margin-bottom: 12px; white-space: pre-wrap; }
+  .warn { background: var(--orangesoft); color: var(--orange); }
+  .quote { background: #f3f1ea; border-radius: 12px; padding: 12px 14px; font-size: 15px; white-space: pre-wrap; margin: 10px 0; }
+  .empty { text-align: center; color: var(--muted); padding: 26px 10px; }
+  .loading { text-align: center; color: var(--muted); padding: 80px 0; }
+
+  input, select, textarea { font: inherit; width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); min-height: 48px; }
+  textarea { min-height: 90px; resize: vertical; }
+  select { appearance: none; -webkit-appearance: none; background: #fff; text-align: center; padding: 10px 8px; }
+  label { display: block; font-size: 15px; color: var(--muted); margin: 12px 0 5px; }
+  details > summary { cursor: pointer; color: var(--muted); font-size: 15px; padding: 10px 0; list-style: none; }
+  details > summary::before { content: '▸ '; }
+  details[open] > summary::before { content: '▾ '; }
+
+  /* Appels */
+  .call { display: flex; flex-direction: column; gap: 8px; }
+  .call .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .tag { display: inline-block; font-size: 13px; font-weight: 650; padding: 3px 10px; border-radius: 99px; background: var(--soft); color: var(--accent); }
+  .tag.grey { background: #eee; color: #777; }
+  .tag.red { background: var(--redsoft); color: var(--red); }
+
+  /* Semaine type */
+  .wk { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .wk:first-child { border-top: 0; padding-top: 0; }
+  .wk .nom { font-weight: 650; width: 92px; }
+  .wk .off { color: var(--muted); font-size: 15px; }
+  .wk .heures { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 190px; }
+  .wk .heures select { flex: 1; min-height: 44px; }
+  .sw { width: 52px; height: 32px; min-height: 0; padding: 0; border-radius: 99px; background: #d9d5cb; border: 0; position: relative; flex: none; }
+  .sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+  .sw.on { background: var(--accent); }
+  .sw.on::after { left: 23px; }
+
+  .jour { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .jour:first-child { border-top: 0; padding-top: 0; }
+  .jour.ferme .bold { text-decoration: line-through; color: var(--muted); }
+  .jour button { min-height: 40px; padding: 6px 12px; font-size: 15px; flex: none; }
+
+  /* Membres */
+  .mb .nomb { font-size: 20px; font-weight: 700; }
+  .mb .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .mb .actions > * { flex: 1 1 auto; }
+  .lien { font-size: 13px; color: var(--muted); word-break: break-all; }
+
+  /* Barre du bas (coach) */
+  .nav { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); z-index: 5; }
+  .nav .in { max-width: 560px; margin: 0 auto; display: flex; }
+  .nav button { flex: 1; flex-direction: column; gap: 0; border: 0; background: none; min-height: 56px; padding: 4px; font-size: 12.5px; color: var(--muted); border-radius: 12px; }
+  .nav button .ic { font-size: 22px; line-height: 1.1; }
+  .nav button.on { color: var(--accent); font-weight: 700; background: var(--soft); }
+
+  /* Fenêtre du bas */
+  .ov { position: fixed; inset: 0; background: rgba(20,20,18,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
+  .panel { background: #fff; width: 100%; max-width: 560px; border-radius: 22px 22px 0 0; padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); max-height: 92vh; overflow: auto; }
+  .panel .titre { font-size: 21px; font-weight: 700; margin-bottom: 6px; }
+
+  .toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 15px; z-index: 30; max-width: 92vw; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+  .toast.err { background: var(--red); }
+
+  .ok { font-size: 64px; text-align: center; margin: 30px 0 4px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="loading">Chargement…</div></div>
+
+<script>
+const BOOT = (function(){var q=new URLSearchParams(location.search);return {code:q.get('m')||'',admin:q.get('admin')||''};})();
+// Adresse publique du site (GitHub Pages) : c'est elle qu'on envoie aux membres.
+const SITE = 'https://havanaif82-cyber.github.io/';
+// Le « moteur » Google (Apps Script) qui garde les données dans la Google Sheet.
+const API = 'https://script.google.com/macros/s/AKfycbwcDRzLMNs4rMV3eV2tRAkd2TNM4sduC6soo9VL5J-C_gC3iA4lnk1d_hBNFoIOSbp4/exec';
+const DANS_GOOGLE = typeof google !== 'undefined' && google.script && google.script.run;
+function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function safeDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+if (BOOT.code) safeSet('code', BOOT.code);
+if (BOOT.admin) safeSet('admin', BOOT.admin);
+const AUTH = {
+  code: BOOT.code || safeGet('code') || '',
+  admin: BOOT.admin || (!BOOT.code ? safeGet('admin') : '') || ''
+};
+
+async function call(action, data) {
+  if (!DANS_GOOGLE) {
+    let r;
+    try {
+      r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, auth: AUTH, data: data || {} }) });
+    } catch (e) { throw new Error('Pas de connexion. Vérifie ton internet et réessaie.'); }
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Erreur');
+    return j.data;
+  }
+  return new Promise((res, rej) => {
+    google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e && e.message ? e : new Error(String(e))))
+      .api(action, AUTH, data || {});
+  });
+}
+
+// ---------- petit outil pour construire l'écran (le texte passe toujours par textContent) ----------
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === false || v === null || v === undefined) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k in el && k !== 'list') el[k] = v;
+    else el.setAttribute(k, v);
+  }
+  for (const c of kids.flat(Infinity)) if (c !== null && c !== undefined && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+const $app = document.getElementById('app');
+function mount(...nodes) { $app.replaceChildren(...nodes.flat(Infinity).filter(n => n !== null && n !== undefined && n !== false)); }
+
+function toast(msg, err) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = h('div', { class: 'toast' + (err ? ' err' : ''), text: msg });
+  document.body.append(t);
+  setTimeout(() => t.remove(), err ? 6000 : 2600);
+}
+
+// ---------- fenêtre qui monte du bas ----------
+let fermerPanneau = null;
+function panneau(...kids) {
+  if (fermerPanneau) fermerPanneau();
+  const ov = h('div', { class: 'ov' }, h('div', { class: 'panel' }, ...kids));
+  ov.addEventListener('click', e => { if (e.target === ov) fermerPanneau(); });
+  document.body.append(ov);
+  return new Promise(res => { fermerPanneau = (v) => { ov.remove(); fermerPanneau = null; res(v || false); }; });
+}
+function demander(titre, texte, ok, rouge) {
+  return panneau(
+    h('div', { class: 'titre', text: titre }),
+    texte ? h('p', { class: 'muted', text: texte }) : null,
+    h('button', { class: 'btn-main' + (rouge ? ' red' : ''), text: ok, onclick: () => fermerPanneau(true) }),
+    h('button', { class: 'btn-link full mt', text: 'Retour', onclick: () => fermerPanneau(false) })
+  );
+}
+
+// ---------- dates ----------
+const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+const JOURS_LONG = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+function dUTC(s) { const p = s.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])); }
+function jourLong(s) { const d = dUTC(s); return JOURS_LONG[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MOIS[d.getUTCMonth()]; }
+function jourCourt(s) { const d = dUTC(s); return JOURS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MOIS_C[d.getUTCMonth()]; }
+function addDays(s, n) { return new Date(dUTC(s).getTime() + n * 86400000).toISOString().slice(0, 10); }
+function hFr(hm) { const [a, b] = hm.split(':'); return Number(a) + 'h' + (b === '00' ? '' : b); }
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function dureeFr(x) { x = Number(x); return x < 60 ? x + ' min' : (x % 60 ? Math.floor(x / 60) + ' h ' + (x % 60) : (x / 60) + ' h'); }
+function quand(date, auj) {
+  if (date === auj) return 'Aujourd\'hui';
+  if (date === addDays(auj, 1)) return 'Demain';
+  return cap(jourLong(date));
+}
+function telFr(t) {
+  if (!t) return '';
+  if (/^33\d{9}$/.test(t)) return '+33 ' + t.slice(2, 3) + ' ' + t.slice(3).replace(/(\d{2})(?=\d)/g, '$1 ');
+  return '+' + t;
+}
+
+async function copier(texte, quoi) {
+  try { await navigator.clipboard.writeText(texte); toast((quoi || 'Copié') + ' ✅'); return; } catch (e) {}
+  const ta = h('textarea', { value: texte, style: 'position:fixed;opacity:0' });
+  document.body.append(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove();
+  if (ok) { toast((quoi || 'Copié') + ' ✅'); return; }
+  const zone = h('textarea', { value: texte, readOnly: true, style: 'min-height:160px' });
+  panneau(h('div', { class: 'titre', text: 'Copie ce texte' }), h('p', { class: 'muted', text: 'Appuie longtemps dans le cadre, puis « Tout sélectionner » et « Copier ».' }), zone,
+    h('button', { class: 'btn-main mt', text: 'OK', onclick: () => fermerPanneau() }));
+  setTimeout(() => zone.select(), 50);
+}
+
+function lienWhatsApp(tel, texte) { return 'https://wa.me/' + tel + (texte ? '?text=' + encodeURIComponent(texte) : ''); }
+
+// =====================================================================
+// MEMBRE
+// =====================================================================
+const M = { data: null, duree: null, busy: false, fait: null };
+
+async function demarrerMembre() {
+  try {
+    M.data = await call('accueil');
+    rendreMembre();
+  } catch (e) {
+    ecranCode(e.message);
+  }
+}
+
+function ecranCode(err) {
+  const input = h('input', { placeholder: 'Ex. K7M2QX', autocapitalize: 'characters', style: 'text-align:center;font-size:22px;letter-spacing:.15em' });
+  const go = () => {
+    AUTH.code = input.value.trim().toUpperCase();
+    if (!AUTH.code) return toast('Écris ton code.', true);
+    safeSet('code', AUTH.code);
+    mount(h('div', { class: 'loading', text: 'Chargement…' }));
+    demarrerMembre();
+  };
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  mount(
+    h('h1', { text: 'Réserver un appel' }),
+    h('p', { class: 'sub', text: 'Ouvre le lien perso que ton coach t\'a envoyé sur WhatsApp. Ou écris ton code ici :' }),
+    err && AUTH.code ? h('div', { class: 'note warn', text: err }) : null,
+    input,
+    h('button', { class: 'btn-main mt', text: 'Continuer', onclick: go })
+  );
+}
+
+function lienAgenda(r, R) {
+  const f = (dt, hm) => dt.replace(/-/g, '') + 'T' + hm.replace(':', '') + '00';
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('Appel avec ' + R.nomCoach) +
+    '&dates=' + f(r.date, r.debut) + '/' + f(r.date, r.fin) + '&ctz=Europe/Paris&details=' +
+    encodeURIComponent((R.lieu || '') + (r.sujet ? '\nSujet : ' + r.sujet : ''));
+}
+
+function carteAppelMembre(r, R) {
+  return h('div', { class: 'card' },
+    h('div', { class: 'muted', text: 'Ton prochain appel' }),
+    h('div', { class: 'big', text: cap(jourLong(r.date)) + ' à ' + hFr(r.debut) }),
+    h('div', { class: 'muted', text: dureeFr(r.duree) + (r.sujet ? ' · « ' + r.sujet + ' »' : '') }),
+    R.lieu ? h('div', { class: 'note mt', style: 'margin-bottom:0', text: '📍 ' + R.lieu }) : null,
+    h('div', { class: 'row mt' },
+      h('a', { class: 'btn btn-soft', href: lienAgenda(r, R), target: '_blank', rel: 'noopener', text: '📅 Mettre dans mon agenda' }),
+      h('button', { class: 'btn-red', text: 'Annuler', onclick: () => annuler(r) }))
+  );
+}
+
+function rendreMembre() {
+  const d = M.data, R = d.reglages;
+  if (!M.duree || !R.durees.includes(M.duree)) M.duree = R.durees.includes(30) ? 30 : R.durees[0];
+
+  // Écran « c'est réservé »
+  if (M.fait) {
+    const r = M.fait;
+    return mount(
+      h('div', { class: 'ok', text: '✅' }),
+      h('h1', { class: 'center', text: 'C\'est réservé !' }),
+      h('p', { class: 'sub center', text: cap(jourLong(r.date)) + ' à ' + hFr(r.debut) + ' · ' + dureeFr(r.duree) }),
+      R.lieu ? h('div', { class: 'note center', text: '📍 ' + R.lieu }) : null,
+      h('a', { class: 'btn btn-main', href: lienAgenda(r, R), target: '_blank', rel: 'noopener', text: '📅 Mettre dans mon agenda' }),
+      h('button', { class: 'btn-link full mt', text: 'Retour', onclick: () => { M.fait = null; rendreMembre(); window.scrollTo(0, 0); } })
+    );
+  }
+
+  const parts = [
+    h('h1', { text: 'Salut ' + d.prenom + ' 👋' }),
+    h('p', { class: 'sub', text: 'Réserve ton appel avec ' + R.nomCoach + ' : choisis la durée, puis l\'heure. C\'est tout.' }),
+    R.message ? h('div', { class: 'note', text: R.message }) : null,
+    d.mesResas.map(r => carteAppelMembre(r, R))
+  ];
+
+  const plein = R.maxReservations > 0 && d.mesResas.length >= R.maxReservations;
+  if (plein) {
+    parts.push(h('div', { class: 'card muted', text: 'Tu as déjà ' + d.mesResas.length + ' appel' + (d.mesResas.length > 1 ? 's' : '') + ' de prévu. Tu pourras en réserver un autre après.' }));
+    return mount(parts);
+  }
+
+  parts.push(h('h2', { text: d.mesResas.length ? 'Réserver un autre appel' : 'Combien de temps ?' }));
+  if (d.mesResas.length) parts.push(h('div', { class: 'muted', style: 'margin:-4px 0 10px', text: 'Combien de temps ?' }));
+  parts.push(h('div', { class: 'seg' }, R.durees.map(x =>
+    h('button', { class: x === M.duree ? 'on' : '', text: dureeFr(x), onclick: () => { M.duree = x; rendreMembre(); } }))));
+
+  const jours = d.creneaux[M.duree] || [];
+  parts.push(h('h2', { text: 'Choisis ton heure' }));
+  if (!jours.length) {
+    parts.push(h('div', { class: 'card empty', text: 'Pas de créneau libre pour ' + dureeFr(M.duree) + ' en ce moment. Essaie une durée plus courte, ou reviens un peu plus tard 🙏' }));
+  } else {
+    jours.forEach(j => {
+      parts.push(h('div', { class: 'day', text: cap(jourLong(j.date)) }));
+      parts.push(h('div', { class: 'hours' }, j.debuts.map(t => h('button', { text: hFr(t), onclick: () => confirmer(j.date, t) }))));
+    });
+  }
+  mount(parts);
+}
+
+function confirmer(date, debut) {
+  const ta = h('textarea', { placeholder: 'Ex. je bloque sur mon organisation, je veux qu\'on parle de…' });
+  const btn = h('button', { class: 'btn-main mt', text: 'Confirmer', onclick: async () => {
+    if (M.busy) return;
+    M.busy = true; btn.disabled = true; btn.textContent = 'Réservation…';
+    try {
+      const avant = M.data.mesResas.map(r => r.id);
+      M.data = await call('reserver', { date, debut, duree: M.duree, sujet: ta.value });
+      M.fait = M.data.mesResas.find(r => !avant.includes(r.id)) || { date, debut, duree: M.duree, fin: debut };
+      fermerPanneau();
+      rendreMembre(); window.scrollTo(0, 0);
+    } catch (e) {
+      fermerPanneau();
+      toast(e.message, true);
+      try { M.data = await call('accueil'); rendreMembre(); } catch (e2) {}
+    }
+    M.busy = false;
+  } });
+  panneau(
+    h('div', { class: 'titre', text: cap(jourLong(date)) + ' à ' + hFr(debut) }),
+    h('div', { class: 'muted', text: 'Appel de ' + dureeFr(M.duree) }),
+    h('label', { text: 'De quoi tu veux parler ? (pas obligé)' }), ta,
+    btn,
+    h('button', { class: 'btn-link full mt', text: 'Choisir une autre heure', onclick: () => fermerPanneau() })
+  );
+}
+
+async function annuler(r) {
+  if (!await demander('Annuler ton appel ?', cap(jourLong(r.date)) + ' à ' + hFr(r.debut), 'Oui, annuler', true)) return;
+  try { M.data = await call('annuler', { id: r.id }); toast('Appel annulé'); rendreMembre(); }
+  catch (e) { toast(e.message, true); }
+}
+
+// =====================================================================
+// COACH
+// =====================================================================
+const A = { data: null, onglet: 'appels', busy: false, ouvert: null, jourPlus: false, sem: null, semTimer: null, semEnCours: false, semRelancer: false };
+
+async function demarrerAdmin() {
+  try { A.data = await call('adminAccueil'); A.sem = JSON.parse(JSON.stringify(A.data.semaine)); rendreAdmin(); }
+  catch (e) {
+    safeDel('admin');
+    mount(h('h1', { text: 'Accès refusé' }), h('p', { class: 'sub', text: e.message }));
+  }
+}
+
+async function actionAdmin(action, data, ok) {
+  if (A.busy) { toast('Une seconde, j\'enregistre…'); return false; }
+  A.busy = true;
+  try { A.data = await call(action, data); if (ok) toast(ok); A.busy = false; rendreAdmin(); return true; }
+  catch (e) { A.busy = false; toast(e.message, true); return false; }
+}
+
+function rendreAdmin() {
+  const y = window.scrollY;
+  const vues = { appels: vueAppels, dispos: vueDispos, membres: vueMembres, reglages: vueReglages };
+  mount(vues[A.onglet]());
+  const onglets = [['appels', '📞', 'Appels'], ['dispos', '🗓️', 'Mes dispos'], ['membres', '👥', 'Membres'], ['reglages', '⚙️', 'Réglages']];
+  let nav = document.getElementById('nav');
+  if (!nav) { nav = h('div', { class: 'nav', id: 'nav' }); document.body.append(nav); }
+  nav.replaceChildren(h('div', { class: 'in' }, onglets.map(([k, ic, l]) =>
+    h('button', { class: k === A.onglet ? 'on' : '', onclick: () => { A.onglet = k; A.ouvert = null; rendreAdmin(); window.scrollTo(0, 0); } },
+      h('span', { class: 'ic', text: ic }), h('span', { text: l })))));
+  window.scrollTo(0, y);
+}
+
+const auj = () => A.data.maintenant;
+const futures = () => A.data.resas.filter(r => r.statut === 'confirmé' && r.date >= auj());
+const membreDe = (id) => A.data.membres.find(m => m.id === id) || {};
+const joursOuverts = () => A.data.calendrier.filter(j => !j.ferme);
+const lienMembre = (m) => SITE + '?m=' + m.code;
+
+// ---------- Onglet Appels ----------
+function vueAppels() {
+  const fs = futures();
+  const parJour = {};
+  fs.forEach(r => (parJour[r.date] = parJour[r.date] || []).push(r));
+  const annules = A.data.resas.filter(r => r.statut !== 'confirmé' && r.date >= auj());
+
+  return [
+    h('h1', { text: 'Mes appels' }),
+    h('p', { class: 'sub', text: fs.length ? fs.length + ' appel' + (fs.length > 1 ? 's' : '') + ' à venir' : 'Rien de prévu pour l\'instant.' }),
+    joursOuverts().length ? null : h('div', { class: 'note warn' },
+      h('div', { class: 'bold', text: 'Tes membres ne peuvent rien réserver' }),
+      h('div', { text: 'Tu n\'as allumé aucun jour dans « Mes dispos ».' }),
+      h('button', { class: 'btn-main mt', text: 'Ouvrir mes dispos', onclick: () => { A.onglet = 'dispos'; rendreAdmin(); } })),
+    fs.length ? null : h('div', { class: 'card empty', text: 'Quand un membre réserve, son appel s\'affiche ici (et tu reçois un e-mail).' }),
+    Object.keys(parJour).sort().map(dt => [
+      h('div', { class: 'day', text: quand(dt, auj()) + (dt === auj() || dt === addDays(auj(), 1) ? ' · ' + jourCourt(dt) : '') }),
+      parJour[dt].map(carteAppelCoach)
+    ]),
+    fs.length ? h('button', { class: 'btn-link full mt', text: '📋 Copier le planning pour Claude', onclick: () => copier(texteClaude(fs), 'Planning copié') }) : null,
+    annules.length ? h('details', { class: 'mt' }, h('summary', { text: 'Annulés (' + annules.length + ')' }),
+      annules.map(r => h('div', { class: 'muted', style: 'padding:4px 0', text: r.prenom + ' · ' + jourCourt(r.date) + ' ' + hFr(r.debut) + ' · ' + r.statut }))) : null
+  ];
+}
+
+function carteAppelCoach(r) {
+  const m = membreDe(r.membreId);
+  return h('div', { class: 'card call' },
+    h('div', { class: 'top' },
+      h('div', { class: 'big', text: hFr(r.debut) + ' · ' + r.prenom }),
+      h('span', { class: 'tag', text: dureeFr(r.duree) })),
+    h('div', { class: 'muted', text: r.sujet ? '« ' + r.sujet + ' »' : 'Pas de sujet précisé' }),
+    h('div', { class: 'row' },
+      m.tel ? h('a', { class: 'btn btn-wa', href: lienWhatsApp(m.tel), target: '_blank', rel: 'noopener', text: '💬 WhatsApp' }) : null,
+      h('button', { class: 'btn-red', text: 'Annuler', onclick: () => annulerCoach(r, m) }))
+  );
+}
+
+function annulerCoach(r, m) {
+  const msg = 'Salut ' + r.prenom + ', désolé je ne vais pas pouvoir assurer notre appel de ' + jourLong(r.date) + ' à ' + hFr(r.debut) +
+    '. Tu peux réserver un autre créneau avec ton lien perso 🙏' + (m.code ? '\n' + lienMembre(m) : '');
+  const faire = () => { fermerPanneau(); actionAdmin('adminAnnulerResa', { id: r.id }, 'Appel annulé'); };
+  panneau(
+    h('div', { class: 'titre', text: 'Annuler l\'appel de ' + r.prenom + ' ?' }),
+    h('p', { class: 'muted', text: cap(jourLong(r.date)) + ' à ' + hFr(r.debut) }),
+    m.tel ? h('a', { class: 'btn btn-main', href: lienWhatsApp(m.tel, msg), target: '_blank', rel: 'noopener', text: 'Annuler et le prévenir sur WhatsApp', onclick: () => setTimeout(faire, 0) }) : null,
+    h('button', { class: m.tel ? 'btn-red full mt' : 'btn-main red', text: m.tel ? 'Annuler sans prévenir' : 'Oui, annuler', onclick: faire }),
+    h('button', { class: 'btn-link full mt', text: 'Retour', onclick: () => fermerPanneau() })
+  );
+}
+
+function texteClaude(fs) {
+  const lignes = ['Planning : appels réservés (copié depuis l\'appli le ' + auj() + ')', ''];
+  let prec = '';
+  fs.forEach(r => {
+    if (r.date !== prec) { lignes.push(cap(jourLong(r.date)) + ' (' + r.date + ')'); prec = r.date; }
+    lignes.push('- ' + r.debut + '–' + r.fin + ' (' + r.duree + ' min) : ' + r.prenom + ' | sujet : ' + (r.sujet || 'non précisé'));
+  });
+  return lignes.join('\n');
+}
+
+// ---------- Onglet Mes dispos ----------
+const ORDRE = ['1', '2', '3', '4', '5', '6', '0'];
+const NOMS = { '0': 'Dimanche', '1': 'Lundi', '2': 'Mardi', '3': 'Mercredi', '4': 'Jeudi', '5': 'Vendredi', '6': 'Samedi' };
+function heures(val) {
+  const l = [];
+  for (let m = 6 * 60; m <= 23 * 60 + 30; m += 30) l.push(String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'));
+  if (val && !l.includes(val)) { l.push(val); l.sort(); }
+  return l;
+}
+function choixHeure(val, onchange) {
+  return h('select', { onchange: e => onchange(e.target.value) }, heures(val).map(x => h('option', { value: x, selected: x === val, text: hFr(x) })));
+}
+
+function sauverSemaine() {
+  clearTimeout(A.semTimer);
+  A.semTimer = setTimeout(async () => {
+    if (A.semEnCours) { A.semRelancer = true; return; }
+    A.semEnCours = true;
+    try {
+      A.data = await call('adminSemaine', { semaine: A.sem });
+      toast('Enregistré ✅');
+      if (A.onglet === 'dispos') rendreAdmin();
+    } catch (e) { toast(e.message, true); }
+    A.semEnCours = false;
+    if (A.semRelancer) { A.semRelancer = false; sauverSemaine(); }
+  }, 500);
+}
+
+function vueDispos() {
+  const S = A.sem;
+  const ligne = (k) => {
+    const j = S[k];
+    return h('div', { class: 'wk' },
+      h('button', { class: 'sw' + (j.on ? ' on' : ''), 'aria-label': NOMS[k], onclick: () => { j.on = !j.on; rendreAdmin(); sauverSemaine(); } }),
+      h('div', { class: 'nom', text: NOMS[k] }),
+      j.on
+        ? h('div', { class: 'heures' },
+            choixHeure(j.debut, v => { j.debut = v; sauverSemaine(); }),
+            h('span', { class: 'muted', text: 'à' }),
+            choixHeure(j.fin, v => { j.fin = v; sauverSemaine(); }))
+        : h('div', { class: 'off', text: 'Pas d\'appels' })
+    );
+  };
+
+  const cal = A.data.calendrier.filter(j => j.date <= addDays(auj(), 20));
+  const fs = futures();
+
+  return [
+    h('h1', { text: 'Mes dispos' }),
+    h('p', { class: 'sub', text: 'Allume les jours où tu prends des appels. Ça se répète tout seul chaque semaine : tu n\'as plus rien à refaire.' }),
+    h('div', { class: 'card' }, ORDRE.map(ligne)),
+
+    h('h2', { text: 'Les 3 prochaines semaines' }),
+    h('p', { class: 'muted', style: 'margin-top:-4px', text: 'Un empêchement ? Appuie sur « Pas dispo » juste pour ce jour-là.' }),
+    cal.length ? h('div', { class: 'card' }, cal.map(j => {
+      const n = fs.filter(r => r.date === j.date).length;
+      return h('div', { class: 'jour' + (j.ferme ? ' ferme' : '') },
+        h('div', {},
+          h('div', { class: 'bold', text: cap(jourCourt(j.date)) }),
+          h('div', { class: 'muted', text: j.ferme ? 'Fermé ce jour-là' : j.plages.map(p => hFr(p.debut) + '–' + hFr(p.fin)).join(', ') + (n ? ' · ' + n + ' appel' + (n > 1 ? 's' : '') : '') })),
+        j.ferme
+          ? h('button', { class: 'btn-soft', text: 'Rouvrir', onclick: () => actionAdmin('adminRouvrirJour', { date: j.date }, 'Jour rouvert ✅') })
+          : h('button', { text: 'Pas dispo', onclick: async () => {
+              const ok = n ? await demander('Fermer ce jour ?', 'Il y a déjà ' + n + ' appel' + (n > 1 ? 's' : '') + ' ce jour-là. Ils restent réservés : annule-les dans « Appels » si besoin.', 'Fermer quand même') : true;
+              if (ok) actionAdmin('adminFermerJour', { date: j.date }, 'Fermé pour ce jour');
+            } }));
+    })) : h('div', { class: 'card empty', text: 'Aucun jour ouvert. Allume au moins un jour juste au-dessus.' }),
+
+    A.jourPlus ? formJourPlus() : h('button', { class: 'full', text: '+ Ajouter un jour en plus', onclick: () => { A.jourPlus = true; rendreAdmin(); } }),
+
+    joursOuverts().length ? [h('h2', { text: 'Prévenir mes membres' }), carteAnnonce()] : null
+  ];
+}
+
+function formJourPlus() {
+  const f = A.jourPlusForm = A.jourPlusForm || { date: addDays(auj(), 1), debut: '14:00', fin: '18:00' };
+  return h('div', { class: 'card' },
+    h('div', { class: 'bold', text: 'Un jour en plus (juste une fois)' }),
+    h('label', { text: 'Quel jour ?' }),
+    h('input', { type: 'date', value: f.date, min: auj(), oninput: e => f.date = e.target.value }),
+    h('label', { text: 'De quelle heure à quelle heure ?' }),
+    h('div', { class: 'row', style: 'align-items:center;flex-wrap:nowrap' },
+      choixHeure(f.debut, v => f.debut = v), h('span', { class: 'muted', style: 'flex:none', text: 'à' }), choixHeure(f.fin, v => f.fin = v)),
+    h('button', { class: 'btn-main mt', text: 'Ajouter ce jour', onclick: async () => {
+      if (!f.date) return toast('Choisis un jour.', true);
+      if (await actionAdmin('adminAjouterDispo', f, 'Jour ajouté ✅')) { A.jourPlus = false; A.jourPlusForm = null; rendreAdmin(); }
+    } }),
+    h('button', { class: 'btn-link full', text: 'Annuler', onclick: () => { A.jourPlus = false; rendreAdmin(); } })
+  );
+}
+
+function texteAnnonce() {
+  const lignes = joursOuverts().filter(j => j.date <= addDays(auj(), 13))
+    .map(j => '• ' + cap(jourCourt(j.date)) + ' : ' + j.plages.map(p => hFr(p.debut) + '–' + hFr(p.fin)).join(', '));
+  return 'Salut ! 👋 Je suis dispo pour des appels :\n' + lignes.join('\n') +
+    '\n\nRéserve ton créneau avec ton lien perso (celui que je t\'ai envoyé, épinglé dans notre discussion 📌). Tu peux aussi passer par ici : ' + SITE;
+}
+
+function carteAnnonce() {
+  const t = texteAnnonce();
+  return h('div', { class: 'card' },
+    h('div', { class: 'muted', text: 'Un seul message pour tout le monde. Copie-le, puis colle-le dans ta liste de diffusion WhatsApp.' }),
+    h('div', { class: 'quote', text: t }),
+    h('button', { class: 'btn-main', text: '📋 Copier le message', onclick: () => copier(t, 'Message copié') })
+  );
+}
+
+// ---------- Onglet Membres ----------
+function vueMembres() {
+  const inP = h('input', { placeholder: 'Prénom' });
+  const inT = h('input', { placeholder: 'Numéro WhatsApp (ex. 06 12 34 56 78)', type: 'tel' });
+  const ajouter = async () => {
+    const p = inP.value.trim();
+    if (!p) return toast('Écris un prénom.', true);
+    if (await actionAdmin('adminAjouterMembre', { prenom: p, tel: inT.value }, p + ' est ajouté ✅')) {
+      const nv = A.data.membres.filter(m => m.prenom === p).pop();
+      if (nv) { A.ouvert = null; A.nouveau = nv.id; rendreAdmin(); }
+    }
+  };
+  const actifs = A.data.membres.filter(m => m.actif !== 'non');
+  const inactifs = A.data.membres.filter(m => m.actif === 'non');
+  return [
+    h('h1', { text: 'Mes membres' }),
+    h('p', { class: 'sub', text: 'Chaque membre a son lien perso. Il l\'ouvre et il réserve, sans compte ni mot de passe.' }),
+    actifs.length ? actifs.map(carteMembre) : h('div', { class: 'card empty', text: 'Aucun membre pour l\'instant.' }),
+    h('h2', { text: 'Ajouter un membre' }),
+    h('div', { class: 'card' }, inP, h('div', { style: 'height:8px' }), inT,
+      h('button', { class: 'btn-main mt', text: 'Ajouter', onclick: ajouter })),
+    inactifs.length ? h('details', {}, h('summary', { text: 'Membres désactivés (' + inactifs.length + ')' }), inactifs.map(carteMembre)) : null
+  ];
+}
+
+function carteMembre(m) {
+  const off = m.actif === 'non';
+  const prochain = futures().find(r => r.membreId === m.id);
+  const message = 'Salut ' + m.prenom + ' ! Voici ton lien perso pour réserver tes appels avec moi :\n' + lienMembre(m) +
+    '\n\nTu choisis la durée et l\'heure, c\'est tout. Épingle ce message pour le retrouver facilement 📌';
+  const ouvert = A.ouvert === m.id;
+
+  const inTel = h('input', { type: 'tel', value: m.tel ? telFr(m.tel) : '', placeholder: 'Ex. 06 12 34 56 78' });
+  return h('div', { class: 'card mb', style: A.nouveau === m.id ? 'border-color:var(--accent);border-width:2px' : '' },
+    h('div', { class: 'nomb', text: m.prenom }),
+    off ? h('span', { class: 'tag grey', text: 'désactivé' }) : null,
+    h('div', { class: 'muted', text: prochain ? '📞 ' + quand(prochain.date, auj()) + ' à ' + hFr(prochain.debut) : 'Pas d\'appel prévu' }),
+    h('div', { class: 'muted', text: m.tel ? '📱 ' + telFr(m.tel) : '📱 Pas de numéro' }),
+    off ? null : h('div', { class: 'actions' },
+      m.tel
+        ? h('a', { class: 'btn btn-wa', href: lienWhatsApp(m.tel, message), target: '_blank', rel: 'noopener', text: '💬 Envoyer son lien' })
+        : h('button', { class: 'btn-soft', text: '📋 Copier son lien', onclick: () => copier(message, 'Message copié') }),
+      h('button', { text: ouvert ? 'Fermer' : 'Modifier', onclick: () => { A.ouvert = ouvert ? null : m.id; rendreAdmin(); } })),
+    ouvert || off ? h('div', { class: 'mt' },
+      off ? null : [
+        h('label', { text: 'Numéro WhatsApp' }),
+        h('div', { class: 'row', style: 'flex-wrap:nowrap' }, inTel,
+          h('button', { class: 'btn-soft', style: 'flex:none', text: 'OK', onclick: () => actionAdmin('adminMajMembre', { id: m.id, tel: inTel.value }, 'Numéro enregistré ✅') })),
+        h('label', { text: 'Son lien perso' }),
+        h('div', { class: 'lien', text: lienMembre(m) }),
+        h('div', { class: 'row mt' },
+          h('button', { text: '📋 Copier le lien', onclick: () => copier(lienMembre(m), 'Lien copié') }),
+          h('button', { text: 'Nouveau code', onclick: async () => {
+            if (await demander('Nouveau lien pour ' + m.prenom + ' ?', 'Son ancien lien ne marchera plus. Il faudra lui envoyer le nouveau.', 'Oui, nouveau lien'))
+              actionAdmin('adminMajMembre', { id: m.id, nouveauCode: true }, 'Nouveau lien créé');
+          } }))
+      ],
+      h('button', { class: off ? 'btn-soft full mt' : 'btn-link full mt', text: off ? 'Réactiver' : 'Désactiver ce membre', onclick: async () => {
+        if (!off && !await demander('Désactiver ' + m.prenom + ' ?', 'Son lien ne marchera plus. Tu peux le réactiver quand tu veux.', 'Désactiver', true)) return;
+        actionAdmin('adminMajMembre', { id: m.id, actif: off ? 'oui' : 'non' }, off ? 'Réactivé ✅' : 'Désactivé');
+      } })
+    ) : null
+  );
+}
+
+// ---------- Onglet Réglages ----------
+function vueReglages() {
+  const R = A.data.reglages;
+  const v = { nomCoach: R.nomCoach, lieu: R.lieu, message: R.message, emailNotif: R.emailNotif, durees: R.durees.join(', '),
+              tampon: R.tampon, preavisHeures: R.preavisHeures, annulationHeures: R.annulationHeures, maxReservations: R.maxReservations };
+  const champ = (k, label, aide, type) => h('div', {},
+    h('label', { text: label }),
+    type === 'textarea' ? h('textarea', { value: v[k] || '', oninput: e => v[k] = e.target.value })
+                        : h('input', { type: type || 'text', value: v[k], oninput: e => v[k] = e.target.value }),
+    aide ? h('div', { class: 'muted', style: 'margin-top:4px;font-size:14px', text: aide }) : null);
+  const lienCoach = SITE + '?admin=' + AUTH.admin;
+
+  return [
+    h('h1', { text: 'Réglages' }),
+    h('div', { class: 'card' },
+      champ('nomCoach', 'Ton prénom (vu par tes membres)'),
+      champ('lieu', 'Comment se passe l\'appel ?', 'Ex. « Je t\'appelle sur WhatsApp à l\'heure prévue 📞 »'),
+      champ('emailNotif', 'Ton e-mail (tu es prévenu à chaque réservation)', null, 'email'),
+      champ('message', 'Petit message en haut de la page des membres (pas obligé)', null, 'textarea'),
+      h('details', { class: 'mt' }, h('summary', { text: 'Plus de réglages' }),
+        champ('durees', 'Durées proposées (en minutes)', 'Séparées par des virgules, ex. 10, 15, 30, 60'),
+        champ('tampon', 'Pause entre deux appels (minutes)', null, 'number'),
+        champ('preavisHeures', 'Réserver au moins … heures avant', null, 'number'),
+        champ('annulationHeures', 'Annuler au plus tard … heures avant', null, 'number'),
+        champ('maxReservations', 'Nombre d\'appels à l\'avance par membre', '0 = pas de limite', 'number')),
+      h('button', { class: 'btn-main mt', text: 'Enregistrer', onclick: () => actionAdmin('adminReglages', v, 'Réglages enregistrés ✅') })
+    ),
+    h('h2', { text: 'Sur ton téléphone' }),
+    h('div', { class: 'card' },
+      h('div', { text: 'Pour l\'avoir comme une vraie appli : ouvre ton lien coach dans Chrome, puis ⋮ → « Ajouter à l\'écran d\'accueil ».' }),
+      h('div', { class: 'muted mt', text: 'Ton lien coach est secret : ne l\'envoie à personne.' }),
+      lienCoach ? h('button', { class: 'btn-soft full mt', text: '📋 Copier mon lien coach', onclick: () => copier(lienCoach, 'Lien coach copié') }) : null
+    )
+  ];
+}
+
+// =====================================================================
+if (AUTH.admin) demarrerAdmin();
+else if (AUTH.code) demarrerMembre();
+else ecranCode();
+</script>
+</body>
+</html>
